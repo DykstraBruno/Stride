@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { Routes, Route, NavLink } from 'react-router-dom'
-import { Calendar, CalendarDays, LayoutGrid, Zap, Sparkles, Sun, Moon } from 'lucide-react'
+import { Calendar, CalendarDays, LayoutGrid, Target, Zap, Sparkles, Sun, Moon } from 'lucide-react'
 import { DailyView }   from './pages/DailyView'
 import { WeeklyView }  from './pages/WeeklyView'
 import { MonthlyView } from './pages/MonthlyView'
+import { ChallengesView } from './pages/ChallengesView'
 import { AIAssistant } from './components/AIAssistant'
 import { useTheme }    from './hooks/useTheme'
 
 const navItems = [
-  { to: '/',        label: 'Hoje',   icon: Calendar,     exact: true  },
-  { to: '/weekly',  label: 'Semana', icon: CalendarDays, exact: false },
-  { to: '/monthly', label: 'Mês',    icon: LayoutGrid,   exact: false },
+  { to: '/',           label: 'Hoje',     icon: Calendar,     exact: true  },
+  { to: '/weekly',     label: 'Semana',   icon: CalendarDays, exact: false },
+  { to: '/monthly',    label: 'Mês',      icon: LayoutGrid,   exact: false },
+  { to: '/challenges', label: 'Desafios', icon: Target,       exact: false },
 ]
 
 export default function App() {
@@ -95,9 +97,10 @@ export default function App() {
         {/* Content */}
         <main className="flex-1 overflow-y-auto py-6 pr-6 pl-[120px]">
           <Routes>
-            <Route path="/"        element={<DailyView  />} />
-            <Route path="/weekly"  element={<WeeklyView />} />
-            <Route path="/monthly" element={<MonthlyView />} />
+            <Route path="/"           element={<DailyView  />} />
+            <Route path="/weekly"     element={<WeeklyView />} />
+            <Route path="/monthly"    element={<MonthlyView />} />
+            <Route path="/challenges" element={<ChallengesView />} />
           </Routes>
         </main>
 

@@ -1,4 +1,5 @@
 import { Task, CreateTaskPayload, UpdateTaskPayload, TaskPeriod } from '../types/task'
+import { Challenge, CreateChallengePayload, ChallengeStatus } from '../types/challenge'
 
 const BASE_URL = '/api'
 
@@ -50,6 +51,40 @@ export const tasksApi = {
 
   delete: (id: string) =>
     request<void>(`/tasks/${id}`, { method: 'DELETE' }),
+}
+
+// Challenges API
+export const challengesApi = {
+  getAll: (params?: { status?: ChallengeStatus; category?: string }) => {
+    const qs = params
+      ? '?' + new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined) as [string, string][]).toString()
+      : ''
+    return request<Challenge[]>(`/challenges${qs}`)
+  },
+
+  getById: (id: string) => request<Challenge>(`/challenges/${id}`),
+
+  create: (payload: CreateChallengePayload) =>
+    request<Challenge>('/challenges', { method: 'POST', body: JSON.stringify(payload) }),
+
+  /** `date` is the user's local day key "YYYY-MM-DD". */
+  checkin: (id: string, date: string) =>
+    request<Challenge>(`/challenges/${id}/checkpoint`, {
+      method: 'POST',
+      body: JSON.stringify({ date }),
+    }),
+
+  undoCheckin: (id: string, date: string) =>
+    request<Challenge>(`/challenges/${id}/checkpoint`, {
+      method: 'DELETE',
+      body: JSON.stringify({ date }),
+    }),
+
+  abandon: (id: string) =>
+    request<Challenge>(`/challenges/${id}/abandon`, { method: 'POST' }),
+
+  delete: (id: string) =>
+    request<void>(`/challenges/${id}`, { method: 'DELETE' }),
 }
 
 // AI API
