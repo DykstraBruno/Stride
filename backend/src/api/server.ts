@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { createApp } from './app'
 import { prisma } from '../infrastructure/database/prismaClient'
 import { PrismaTaskRepository } from '../infrastructure/database/PrismaTaskRepository'
+import { PrismaChallengeRepository } from '../infrastructure/database/PrismaChallengeRepository'
 import { GroqAIService } from '../infrastructure/ai/GroqAIService'
 
 const PORT       = process.env.PORT       ? parseInt(process.env.PORT) : 3001
@@ -16,10 +17,11 @@ if (!GROQ_KEY) {
 console.log(`🔑 GROQ_API_KEY carregada: ${GROQ_KEY.slice(0, 8)}...${GROQ_KEY.slice(-4)}`)
 
 async function main() {
-  const taskRepository = new PrismaTaskRepository(prisma)
-  const aiService      = new GroqAIService(GROQ_KEY, GROQ_MODEL)
+  const taskRepository      = new PrismaTaskRepository(prisma)
+  const challengeRepository = new PrismaChallengeRepository(prisma)
+  const aiService           = new GroqAIService(GROQ_KEY, GROQ_MODEL)
 
-  const app = createApp(taskRepository, aiService)
+  const app = createApp(taskRepository, aiService, challengeRepository)
 
   app.listen(PORT, () => {
     console.log(`🚀 Stride API running on http://localhost:${PORT} — schema v3 (tz-safe)`)

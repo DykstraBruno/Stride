@@ -33,3 +33,18 @@ model Task {
   @@index([status])
   @@index([dueDate])
 }
+
+model Challenge {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  category    String   @default("personal")
+  targetDays  Int
+  startDate   DateTime @default(now())
+  checkpoints String   @default("[]") // JSON array of "YYYY-MM-DD" date strings
+  status      String   @default("active") // active | completed | abandoned
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+}

@@ -2,12 +2,15 @@ import express from 'express'
 import cors from 'cors'
 import { createTasksRouter } from './routes/tasks'
 import { createAIRouter } from './routes/ai'
+import { createChallengesRouter } from './routes/challenges'
 import { ITaskRepository } from '../domain/repositories/ITaskRepository'
+import { IChallengeRepository } from '../domain/repositories/IChallengeRepository'
 import { IAIAssistantService } from '../application/services/AIAssistantService'
 
 export function createApp(
   taskRepository: ITaskRepository,
   aiService: IAIAssistantService,
+  challengeRepository: IChallengeRepository,
 ) {
   const app = express()
 
@@ -21,6 +24,7 @@ export function createApp(
 
   // Routes
   app.use('/api/tasks', createTasksRouter(taskRepository))
+  app.use('/api/challenges', createChallengesRouter(challengeRepository))
   app.use('/api/ai', createAIRouter(aiService, taskRepository))
 
   // 404 handler
