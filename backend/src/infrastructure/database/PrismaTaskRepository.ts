@@ -5,19 +5,20 @@ import { ITaskRepository, FindTasksFilter } from '../../domain/repositories/ITas
 export class PrismaTaskRepository implements ITaskRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async findById(id: string): Promise<Task | null> {
-    const record = await this.prisma.task.findUnique({ where: { id } })
+  async findById(id: string, userId: string): Promise<Task | null> {
+    const record = await this.prisma.task.findFirst({ where: { id, userId } })
     return record ? this.toDomain(record) : null
   }
 
-  async findAll(filter?: FindTasksFilter): Promise<Task[]> {
+  async findAll(filter: FindTasksFilter): Promise<Task[]> {
     const records = await this.prisma.task.findMany({
       where: {
-        ...(filter?.period && { period: filter.period }),
-        ...(filter?.status && { status: filter.status }),
-        ...(filter?.category && { category: filter.category }),
-        ...(filter?.isRecurring !== undefined && { isRecurring: filter.isRecurring }),
-        ...(filter?.dateFrom || filter?.dateTo
+        userId: filter.userId,
+        ...(filter.period && { period: filter.period }),
+        ...(filter.status && { status: filter.status }),
+        ...(filter.category && { category: filter.category }),
+        ...(filter.isRecurring !== undefined && { isRecurring: filter.isRecurring }),
+        ...(filter.dateFrom || filter.dateTo
           ? {
               dueDate: {
                 ...(filter.dateFrom && { gte: filter.dateFrom }),
@@ -31,12 +32,13 @@ export class PrismaTaskRepository implements ITaskRepository {
     return records.map(this.toDomain)
   }
 
-  async findByPeriod(period: TaskPeriod, start: Date, end: Date): Promise<Task[]> {
+  async findByPeriod(period: TaskPeriod, start: Date, end: Date, userId: string): Promise<Task[]> {
     // A task belongs to a period based on when it STARTS (scheduledAt), not when
     // it ends (dueDate). This correctly handles overnight tasks like sleep.
     // start/end are UTC boundaries computed from the client's local timezone.
     const records = await this.prisma.task.findMany({
       where: {
+        userId,
         period,
         isRecurring: false,
         OR: [
@@ -65,24 +67,30 @@ export class PrismaTaskRepository implements ITaskRepository {
     return this.toDomain(record)
   }
 
-  async delete(id: string): Promise<void> {
-    await this.prisma.task.delete({ where: { id } })
+  async delete(id: string, userId: string): Promise<void> {
+    await this.prisma.task.deleteMany({ where: { id, userId } })
   }
 
-  async deleteByParentId(parentId: string): Promise<void> {
+  async deleteByParentId(parentId: string, userId: string): Promise<void> {
     await this.prisma.task.deleteMany({
-      where: { recurringParentId: parentId, status: 'pending' },
+      where: { recurringParentId: parentId, userId, status: 'pending' },
     })
   }
 
-  async existsById(id: string): Promise<boolean> {
-    const count = await this.prisma.task.count({ where: { id } })
+  async deleteAllByUser(userId: string): Promise<number> {
+    const { count } = await this.prisma.task.deleteMany({ where: { userId } })
+    return count
+  }
+
+  async existsById(id: string, userId: string): Promise<boolean> {
+    const count = await this.prisma.task.count({ where: { id, userId } })
     return count > 0
   }
 
   private toDomain = (record: PrismaTask): Task => {
     return new Task({
       id: record.id,
+      userId: record.userId ?? undefined,
       title: record.title,
       description: record.description ?? undefined,
       period: record.period as TaskPeriod,
@@ -107,6 +115,7 @@ export class PrismaTaskRepository implements ITaskRepository {
   private toPrisma(task: Task) {
     return {
       id: task.id,
+      userId: task.userId ?? null,
       title: task.title,
       description: task.description ?? null,
       period: task.period,

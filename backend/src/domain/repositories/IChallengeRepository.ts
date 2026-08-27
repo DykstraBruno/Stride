@@ -1,15 +1,18 @@
 import { Challenge, ChallengeStatus } from '../entities/Challenge'
 
 export interface FindChallengesFilter {
+  userId: string
   status?: ChallengeStatus
   category?: string
 }
 
 export interface IChallengeRepository {
-  findById(id: string): Promise<Challenge | null>
-  findAll(filter?: FindChallengesFilter): Promise<Challenge[]>
+  findById(id: string, userId: string): Promise<Challenge | null>
+  findAll(filter: FindChallengesFilter): Promise<Challenge[]>
   save(challenge: Challenge): Promise<Challenge>
   update(challenge: Challenge): Promise<Challenge>
-  delete(id: string): Promise<void>
-  existsById(id: string): Promise<boolean>
+  delete(id: string, userId: string): Promise<void>
+  /** LGPD Art. 18, VI — apaga todos os desafios do titular. */
+  deleteAllByUser(userId: string): Promise<number>
+  existsById(id: string, userId: string): Promise<boolean>
 }

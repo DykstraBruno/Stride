@@ -12,6 +12,7 @@ datasource db {
 
 model Task {
   id               String    @id @default(uuid())
+  userId           String?   // dono (Supabase auth.users.id); nullable p/ dados legados
   title            String
   description      String?
   period           String    // daily | weekly | monthly
@@ -29,6 +30,7 @@ model Task {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
+  @@index([userId])
   @@index([period])
   @@index([status])
   @@index([dueDate])
@@ -36,6 +38,7 @@ model Task {
 
 model Challenge {
   id          String   @id @default(uuid())
+  userId      String?  // dono (Supabase auth.users.id); nullable p/ dados legados
   title       String
   description String?
   category    String   @default("personal")
@@ -46,5 +49,6 @@ model Challenge {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  @@index([userId])
   @@index([status])
 }

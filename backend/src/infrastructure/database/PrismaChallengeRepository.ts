@@ -5,16 +5,17 @@ import { IChallengeRepository, FindChallengesFilter } from '../../domain/reposit
 export class PrismaChallengeRepository implements IChallengeRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async findById(id: string): Promise<Challenge | null> {
-    const record = await this.prisma.challenge.findUnique({ where: { id } })
+  async findById(id: string, userId: string): Promise<Challenge | null> {
+    const record = await this.prisma.challenge.findFirst({ where: { id, userId } })
     return record ? this.toDomain(record) : null
   }
 
-  async findAll(filter?: FindChallengesFilter): Promise<Challenge[]> {
+  async findAll(filter: FindChallengesFilter): Promise<Challenge[]> {
     const records = await this.prisma.challenge.findMany({
       where: {
-        ...(filter?.status && { status: filter.status }),
-        ...(filter?.category && { category: filter.category }),
+        userId: filter.userId,
+        ...(filter.status && { status: filter.status }),
+        ...(filter.category && { category: filter.category }),
       },
       orderBy: { createdAt: 'desc' },
     })
@@ -34,18 +35,24 @@ export class PrismaChallengeRepository implements IChallengeRepository {
     return this.toDomain(record)
   }
 
-  async delete(id: string): Promise<void> {
-    await this.prisma.challenge.delete({ where: { id } })
+  async delete(id: string, userId: string): Promise<void> {
+    await this.prisma.challenge.deleteMany({ where: { id, userId } })
   }
 
-  async existsById(id: string): Promise<boolean> {
-    const count = await this.prisma.challenge.count({ where: { id } })
+  async deleteAllByUser(userId: string): Promise<number> {
+    const { count } = await this.prisma.challenge.deleteMany({ where: { userId } })
+    return count
+  }
+
+  async existsById(id: string, userId: string): Promise<boolean> {
+    const count = await this.prisma.challenge.count({ where: { id, userId } })
     return count > 0
   }
 
   private toDomain = (record: PrismaChallenge): Challenge => {
     return new Challenge({
       id: record.id,
+      userId: record.userId ?? undefined,
       title: record.title,
       description: record.description ?? undefined,
       category: record.category as ChallengeCategory,
@@ -61,6 +68,7 @@ export class PrismaChallengeRepository implements IChallengeRepository {
   private toPrisma(challenge: Challenge) {
     return {
       id: challenge.id,
+      userId: challenge.userId ?? null,
       title: challenge.title,
       description: challenge.description ?? null,
       category: challenge.category,

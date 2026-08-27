@@ -22,6 +22,7 @@ export interface RecurringConfig {
 
 export interface TaskProps {
   id?: string
+  userId?: string
   title: string
   description?: string
   period: TaskPeriod
@@ -42,6 +43,7 @@ export interface TaskProps {
 
 export class Task {
   readonly id: string
+  userId: string | undefined
   title: string
   description: string | undefined
   period: TaskPeriod
@@ -65,6 +67,7 @@ export class Task {
     this.validateDueDate(props.dueDate)
 
     this.id = props.id ?? uuidv4()
+    this.userId = props.userId
     this.title = props.title.trim()
     this.description = props.description
     this.period = props.period
@@ -150,6 +153,7 @@ export class Task {
   toPlainObject() {
     return {
       id: this.id,
+      userId: this.userId,
       title: this.title,
       description: this.description,
       period: this.period,
