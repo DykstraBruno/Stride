@@ -3,11 +3,11 @@ import { IChallengeRepository } from '../../domain/repositories/IChallengeReposi
 export class DeleteChallenge {
   constructor(private readonly challengeRepository: IChallengeRepository) {}
 
-  async execute(id: string): Promise<void> {
-    const exists = await this.challengeRepository.existsById(id)
+  async execute(id: string, userId: string): Promise<void> {
+    const exists = await this.challengeRepository.existsById(id, userId)
     if (!exists) {
       throw new Error('Challenge not found')
     }
-    await this.challengeRepository.delete(id)
+    await this.challengeRepository.delete(id, userId)
   }
 }

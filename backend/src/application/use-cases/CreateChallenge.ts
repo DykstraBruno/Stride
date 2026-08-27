@@ -2,6 +2,7 @@ import { Challenge, ChallengeCategory } from '../../domain/entities/Challenge'
 import { IChallengeRepository } from '../../domain/repositories/IChallengeRepository'
 
 export interface CreateChallengeInput {
+  userId: string
   title: string
   description?: string
   category?: ChallengeCategory
@@ -14,6 +15,7 @@ export class CreateChallenge {
 
   async execute(input: CreateChallengeInput): Promise<Challenge> {
     const challenge = new Challenge({
+      userId: input.userId,
       title: input.title,
       description: input.description,
       category: input.category,

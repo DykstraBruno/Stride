@@ -15,6 +15,7 @@ const makeMockRepo = (): ITaskRepository => ({
 })
 
 const makeInput = (overrides: Partial<CreateTaskInput> = {}): CreateTaskInput => ({
+  userId: 'user-1',
   title: 'Meditar',
   period: 'daily',
   priority: 'medium',

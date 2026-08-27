@@ -33,9 +33,9 @@ describe('GetTasksByPeriod use case', () => {
     const now   = new Date()
 
     const useCase = new GetTasksByPeriod(repo)
-    const result  = await useCase.execute('daily', startOfDay(now), endOfDay(now))
+    const result  = await useCase.execute('daily', startOfDay(now), endOfDay(now), 'user-1')
 
-    expect(repo.findByPeriod).toHaveBeenCalledWith('daily', expect.any(Date), expect.any(Date))
+    expect(repo.findByPeriod).toHaveBeenCalledWith('daily', expect.any(Date), expect.any(Date), 'user-1')
     expect(result).toHaveLength(2)
   })
 
@@ -48,7 +48,7 @@ describe('GetTasksByPeriod use case', () => {
     ]
     const repo    = makeRepo(tasks)
     const useCase = new GetTasksByPeriod(repo)
-    const result  = await useCase.execute('daily', startOfDay(now), endOfDay(now))
+    const result  = await useCase.execute('daily', startOfDay(now), endOfDay(now), 'user-1')
 
     expect(result[0].title).toBe('Urgent')
     expect(result[1].title).toBe('High prio')
@@ -63,7 +63,7 @@ describe('GetTasksByPeriod use case', () => {
     ]
     const repo    = makeRepo(tasks)
     const useCase = new GetTasksByPeriod(repo)
-    const result  = await useCase.execute('daily', startOfDay(base), endOfDay(base))
+    const result  = await useCase.execute('daily', startOfDay(base), endOfDay(base), 'user-1')
 
     expect(result[0].title).toBe('Primeiro')
     expect(result[1].title).toBe('Segundo')
@@ -73,7 +73,7 @@ describe('GetTasksByPeriod use case', () => {
     const repo    = makeRepo([])
     const now     = new Date()
     const useCase = new GetTasksByPeriod(repo)
-    const result  = await useCase.execute('weekly', startOfDay(now), endOfDay(now))
+    const result  = await useCase.execute('weekly', startOfDay(now), endOfDay(now), 'user-1')
 
     expect(result).toEqual([])
   })

@@ -29,7 +29,7 @@ describe('UpdateTask use case', () => {
   it('should update task fields', async () => {
     const repo    = makeRepo()
     const useCase = new UpdateTask(repo)
-    const result  = await useCase.execute('task-1', { title: 'Estudar Vitest', priority: 'high' })
+    const result  = await useCase.execute('task-1', 'user-1', { title: 'Estudar Vitest', priority: 'high' })
 
     expect(result.title).toBe('Estudar Vitest')
     expect(result.priority).toBe('high')
@@ -40,7 +40,7 @@ describe('UpdateTask use case', () => {
     const repo    = makeRepo(null)
     const useCase = new UpdateTask(repo)
 
-    await expect(useCase.execute('missing', { title: 'Novo título' })).rejects.toThrow(
+    await expect(useCase.execute('missing', 'user-1', { title: 'Novo título' })).rejects.toThrow(
       'Task not found: missing',
     )
   })
@@ -49,7 +49,7 @@ describe('UpdateTask use case', () => {
     const repo    = makeRepo()
     const useCase = new UpdateTask(repo)
 
-    await expect(useCase.execute('task-1', { title: '' })).rejects.toThrow(
+    await expect(useCase.execute('task-1', 'user-1', { title: '' })).rejects.toThrow(
       'Task title cannot be empty',
     )
   })
@@ -57,7 +57,7 @@ describe('UpdateTask use case', () => {
   it('should update category and timeLimitMinutes', async () => {
     const repo    = makeRepo()
     const useCase = new UpdateTask(repo)
-    const result  = await useCase.execute('task-1', { category: 'health', timeLimitMinutes: 45 })
+    const result  = await useCase.execute('task-1', 'user-1', { category: 'health', timeLimitMinutes: 45 })
 
     expect(result.category).toBe('health')
     expect(result.timeLimitMinutes).toBe(45)

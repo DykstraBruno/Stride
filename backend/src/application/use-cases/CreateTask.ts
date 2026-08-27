@@ -3,6 +3,7 @@ import { ITaskRepository } from '../../domain/repositories/ITaskRepository'
 import { GenerateRecurringInstances } from './GenerateRecurringInstances'
 
 export interface CreateTaskInput {
+  userId: string
   title: string
   description?: string
   period: TaskPeriod
@@ -24,6 +25,7 @@ export class CreateTask {
     const dueDate = input.dueDate ?? new Date(base.getTime() + input.timeLimitMinutes * 60_000)
 
     const task = new Task({
+      userId: input.userId,
       title: input.title,
       description: input.description,
       period: input.period,

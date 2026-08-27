@@ -19,8 +19,8 @@ export interface UpdateTaskInput {
 export class UpdateTask {
   constructor(private readonly taskRepository: ITaskRepository) {}
 
-  async execute(taskId: string, input: UpdateTaskInput): Promise<Task> {
-    const task = await this.taskRepository.findById(taskId)
+  async execute(taskId: string, userId: string, input: UpdateTaskInput): Promise<Task> {
+    const task = await this.taskRepository.findById(taskId, userId)
     if (!task) throw new Error(`Task not found: ${taskId}`)
 
     if (input.title !== undefined) {

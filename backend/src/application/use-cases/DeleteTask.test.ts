@@ -31,9 +31,9 @@ describe('DeleteTask use case', () => {
     const repo    = makeRepo()
     const useCase = new DeleteTask(repo)
 
-    await useCase.execute('task-1')
+    await useCase.execute('task-1', 'user-1')
 
-    expect(repo.delete).toHaveBeenCalledWith('task-1')
+    expect(repo.delete).toHaveBeenCalledWith('task-1', 'user-1')
     expect(repo.deleteByParentId).not.toHaveBeenCalled()
   })
 
@@ -42,17 +42,17 @@ describe('DeleteTask use case', () => {
     const repo     = makeRepo(template)
     const useCase  = new DeleteTask(repo)
 
-    await useCase.execute('task-1')
+    await useCase.execute('task-1', 'user-1')
 
-    expect(repo.deleteByParentId).toHaveBeenCalledWith('task-1')
-    expect(repo.delete).toHaveBeenCalledWith('task-1')
+    expect(repo.deleteByParentId).toHaveBeenCalledWith('task-1', 'user-1')
+    expect(repo.delete).toHaveBeenCalledWith('task-1', 'user-1')
   })
 
   it('should throw when task not found', async () => {
     const repo    = makeRepo(null)
     const useCase = new DeleteTask(repo)
 
-    await expect(useCase.execute('ghost')).rejects.toThrow('Task not found: ghost')
+    await expect(useCase.execute('ghost', 'user-1')).rejects.toThrow('Task not found: ghost')
     expect(repo.delete).not.toHaveBeenCalled()
   })
 })

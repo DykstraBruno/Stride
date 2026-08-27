@@ -15,7 +15,9 @@ export class GenerateRecurringInstances {
     if (!daysOfWeek || daysOfWeek.length === 0) return
 
     // Remove pending future instances before regenerating
-    await this.taskRepository.deleteByParentId(template.id)
+    if (template.userId) {
+      await this.taskRepository.deleteByParentId(template.id, template.userId)
+    }
 
     const today = new Date()
     today.setHours(0, 0, 0, 0)
@@ -41,6 +43,7 @@ export class GenerateRecurringInstances {
       const dueDate = new Date(base.getTime() + template.timeLimitMinutes * 60_000)
 
       const instance = new Task({
+        userId:            template.userId,
         title:             template.title,
         description:       template.description,
         period:            template.period,

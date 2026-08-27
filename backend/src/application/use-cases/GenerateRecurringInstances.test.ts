@@ -6,6 +6,7 @@ import { Task } from '../../domain/entities/Task'
 const makeTemplate = (overrides = {}) =>
   new Task({
     id: 'template-1',
+    userId: 'user-1',
     title: 'Exercício matinal',
     period: 'daily',
     priority: 'high',
@@ -39,7 +40,7 @@ describe('GenerateRecurringInstances use case', () => {
     const template = makeTemplate()
     await new GenerateRecurringInstances(repo).execute(template)
 
-    expect(repo.deleteByParentId).toHaveBeenCalledWith('template-1')
+    expect(repo.deleteByParentId).toHaveBeenCalledWith('template-1', 'user-1')
   })
 
   it('should create instances only for matching days of week', async () => {

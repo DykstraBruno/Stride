@@ -32,7 +32,7 @@ describe('CompleteTask use case', () => {
     const repo = makeMockRepo(task)
     const useCase = new CompleteTask(repo)
 
-    const result = await useCase.execute('task-1')
+    const result = await useCase.execute('task-1', 'user-1')
 
     expect(result.status).toBe('completed')
     expect(result.completedAt).toBeDefined()
@@ -43,7 +43,7 @@ describe('CompleteTask use case', () => {
     const repo = makeMockRepo(null)
     const useCase = new CompleteTask(repo)
 
-    await expect(useCase.execute('nonexistent')).rejects.toThrow('Task not found: nonexistent')
+    await expect(useCase.execute('nonexistent', 'user-1')).rejects.toThrow('Task not found: nonexistent')
   })
 
   it('should throw when task is already completed', async () => {
@@ -51,6 +51,6 @@ describe('CompleteTask use case', () => {
     const repo = makeMockRepo(task)
     const useCase = new CompleteTask(repo)
 
-    await expect(useCase.execute('task-1')).rejects.toThrow('Task is already completed')
+    await expect(useCase.execute('task-1', 'user-1')).rejects.toThrow('Task is already completed')
   })
 })
