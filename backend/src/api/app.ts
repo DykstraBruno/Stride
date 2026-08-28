@@ -4,6 +4,7 @@ import helmet from 'helmet'
 import { createTasksRouter } from './routes/tasks'
 import { createAIRouter } from './routes/ai'
 import { createChallengesRouter } from './routes/challenges'
+import { createAccountRouter } from './routes/account'
 import { requireAuth } from './middleware/auth'
 import { apiLimiter, aiLimiter } from './middleware/rateLimit'
 import { ITaskRepository } from '../domain/repositories/ITaskRepository'
@@ -58,6 +59,7 @@ export function createApp(
   // Rotas protegidas — exigem JWT válido do Supabase
   app.use('/api/tasks', requireAuth, createTasksRouter(taskRepository))
   app.use('/api/challenges', requireAuth, createChallengesRouter(challengeRepository))
+  app.use('/api/account', requireAuth, createAccountRouter(taskRepository, challengeRepository))
   app.use('/api/ai', requireAuth, aiLimiter, createAIRouter(aiService, taskRepository))
 
   // 404 handler
