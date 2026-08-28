@@ -21,7 +21,7 @@ export function createChallengesRouter(challengeRepository: IChallengeRepository
   router.get('/', async (req: Request, res: Response) => {
     try {
       const query = filterChallengesSchema.parse(req.query)
-      const challenges = await challengeRepository.findAll(query)
+      const challenges = await challengeRepository.findAll({ ...query, userId: req.user!.id })
       return res.json(challenges.map((c) => c.toPlainObject()))
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -34,7 +34,7 @@ export function createChallengesRouter(challengeRepository: IChallengeRepository
   // GET /challenges/:id
   router.get('/:id', async (req: Request, res: Response) => {
     try {
-      const challenge = await challengeRepository.findById(req.params.id)
+      const challenge = await challengeRepository.findById(req.params.id, req.user!.id)
       if (!challenge) return res.status(404).json({ error: 'Challenge not found' })
       return res.json(challenge.toPlainObject())
     } catch {
@@ -47,7 +47,7 @@ export function createChallengesRouter(challengeRepository: IChallengeRepository
     try {
       const input = createChallengeSchema.parse(req.body)
       const createChallenge = new CreateChallenge(challengeRepository)
-      const challenge = await createChallenge.execute(input)
+      const challenge = await createChallenge.execute({ ...input, userId: req.user!.id })
       return res.status(201).json(challenge.toPlainObject())
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -65,7 +65,7 @@ export function createChallengesRouter(challengeRepository: IChallengeRepository
     try {
       const { date } = checkpointSchema.parse(req.body ?? {})
       const addCheckpoint = new AddCheckpoint(challengeRepository)
-      const challenge = await addCheckpoint.execute(req.params.id, parseDateKey(date))
+      const challenge = await addCheckpoint.execute(req.params.id, req.user!.id, parseDateKey(date))
       return res.json(challenge.toPlainObject())
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -86,7 +86,7 @@ export function createChallengesRouter(challengeRepository: IChallengeRepository
     try {
       const { date } = checkpointSchema.parse(req.body ?? {})
       const removeCheckpoint = new RemoveCheckpoint(challengeRepository)
-      const challenge = await removeCheckpoint.execute(req.params.id, parseDateKey(date))
+      const challenge = await removeCheckpoint.execute(req.params.id, req.user!.id, parseDateKey(date))
       return res.json(challenge.toPlainObject())
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -105,7 +105,7 @@ export function createChallengesRouter(challengeRepository: IChallengeRepository
   // POST /challenges/:id/abandon
   router.post('/:id/abandon', async (req: Request, res: Response) => {
     try {
-      const challenge = await challengeRepository.findById(req.params.id)
+      const challenge = await challengeRepository.findById(req.params.id, req.user!.id)
       if (!challenge) return res.status(404).json({ error: 'Challenge not found' })
       challenge.abandon()
       const updated = await challengeRepository.update(challenge)
@@ -122,7 +122,7 @@ export function createChallengesRouter(challengeRepository: IChallengeRepository
   router.delete('/:id', async (req: Request, res: Response) => {
     try {
       const deleteChallenge = new DeleteChallenge(challengeRepository)
-      await deleteChallenge.execute(req.params.id)
+      await deleteChallenge.execute(req.params.id, req.user!.id)
       return res.status(204).send()
     } catch (error) {
       if (error instanceof Error && error.message.includes('not found')) {

@@ -15,6 +15,7 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
   // GET /tasks - list all tasks with optional filters
   router.get('/', async (req: Request, res: Response) => {
     try {
+      const userId = req.user!.id
       const query = filterTasksSchema.parse(req.query)
 
       if (query.period && query.dateFrom && query.dateTo) {
@@ -23,11 +24,13 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
           query.period as TaskPeriod,
           new Date(query.dateFrom),
           new Date(query.dateTo),
+          userId,
         )
         return res.json(tasks.map((t) => t.toPlainObject()))
       }
 
       const filter = {
+        userId,
         period: query.period,
         status: query.status,
         category: query.category,
@@ -48,7 +51,7 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
   // GET /tasks/:id
   router.get('/:id', async (req: Request, res: Response) => {
     try {
-      const task = await taskRepository.findById(req.params.id)
+      const task = await taskRepository.findById(req.params.id, req.user!.id)
       if (!task) return res.status(404).json({ error: 'Task not found' })
       return res.json(task.toPlainObject())
     } catch {
@@ -61,7 +64,7 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
     try {
       const input = createTaskSchema.parse(req.body)
       const createTask = new CreateTask(taskRepository)
-      const task = await createTask.execute(input)
+      const task = await createTask.execute({ ...input, userId: req.user!.id })
       return res.status(201).json(task.toPlainObject())
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -79,7 +82,7 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
     try {
       const input = updateTaskSchema.parse(req.body)
       const updateTask = new UpdateTask(taskRepository)
-      const task = await updateTask.execute(req.params.id, input)
+      const task = await updateTask.execute(req.params.id, req.user!.id, input)
       return res.json(task.toPlainObject())
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -99,7 +102,7 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
   router.post('/:id/complete', async (req: Request, res: Response) => {
     try {
       const completeTask = new CompleteTask(taskRepository)
-      const task = await completeTask.execute(req.params.id)
+      const task = await completeTask.execute(req.params.id, req.user!.id)
       return res.json(task.toPlainObject())
     } catch (error) {
       if (error instanceof Error && error.message.includes('not found')) {
@@ -115,7 +118,7 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
   // POST /tasks/:id/start
   router.post('/:id/start', async (req: Request, res: Response) => {
     try {
-      const task = await taskRepository.findById(req.params.id)
+      const task = await taskRepository.findById(req.params.id, req.user!.id)
       if (!task) return res.status(404).json({ error: 'Task not found' })
       task.start()
       const updated = await taskRepository.update(task)
@@ -131,7 +134,7 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
   // POST /tasks/:id/skip
   router.post('/:id/skip', async (req: Request, res: Response) => {
     try {
-      const task = await taskRepository.findById(req.params.id)
+      const task = await taskRepository.findById(req.params.id, req.user!.id)
       if (!task) return res.status(404).json({ error: 'Task not found' })
       task.skip()
       const updated = await taskRepository.update(task)
@@ -148,7 +151,7 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
   router.delete('/:id', async (req: Request, res: Response) => {
     try {
       const deleteTask = new DeleteTask(taskRepository)
-      await deleteTask.execute(req.params.id)
+      await deleteTask.execute(req.params.id, req.user!.id)
       return res.status(204).send()
     } catch (error) {
       if (error instanceof Error && error.message.includes('not found')) {

@@ -3,6 +3,7 @@ import cors from 'cors'
 import { createTasksRouter } from './routes/tasks'
 import { createAIRouter } from './routes/ai'
 import { createChallengesRouter } from './routes/challenges'
+import { requireAuth } from './middleware/auth'
 import { ITaskRepository } from '../domain/repositories/ITaskRepository'
 import { IChallengeRepository } from '../domain/repositories/IChallengeRepository'
 import { IAIAssistantService } from '../application/services/AIAssistantService'
@@ -23,9 +24,9 @@ export function createApp(
   })
 
   // Routes
-  app.use('/api/tasks', createTasksRouter(taskRepository))
-  app.use('/api/challenges', createChallengesRouter(challengeRepository))
-  app.use('/api/ai', createAIRouter(aiService, taskRepository))
+  app.use('/api/tasks', requireAuth, createTasksRouter(taskRepository))
+  app.use('/api/challenges', requireAuth, createChallengesRouter(challengeRepository))
+  app.use('/api/ai', requireAuth, createAIRouter(aiService, taskRepository))
 
   // 404 handler
   app.use((_req, res) => {

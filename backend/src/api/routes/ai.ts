@@ -12,6 +12,13 @@ const analyzeSchema = z.object({
   date: z.string().optional(),
 })
 
+/** Início e fim (local) do dia para a `date` informada. */
+function dayBounds(date: Date): { start: Date; end: Date } {
+  const start = new Date(date); start.setHours(0, 0, 0, 0)
+  const end = new Date(date); end.setHours(23, 59, 59, 999)
+  return { start, end }
+}
+
 export function createAIRouter(
   aiService: IAIAssistantService,
   taskRepository: ITaskRepository,
@@ -22,8 +29,9 @@ export function createAIRouter(
   router.post('/chat', async (req: Request, res: Response) => {
     try {
       const { message, includeContext } = chatSchema.parse(req.body)
+      const { start, end } = dayBounds(new Date())
       const context = includeContext
-        ? await taskRepository.findByPeriod('daily', new Date())
+        ? await taskRepository.findByPeriod('daily', start, end, req.user!.id)
         : []
       const reply = await aiService.chat(message, context)
       return res.json({ reply })
@@ -59,8 +67,9 @@ export function createAIRouter(
       return
     }
 
+    const { start, end } = dayBounds(new Date())
     const context = includeContext
-      ? await taskRepository.findByPeriod('daily', new Date()).catch(() => [])
+      ? await taskRepository.findByPeriod('daily', start, end, req.user!.id).catch(() => [])
       : []
 
     res.setHeader('Content-Type',      'text/event-stream; charset=utf-8')
@@ -91,7 +100,8 @@ export function createAIRouter(
     try {
       const { date: dateStr } = analyzeSchema.parse(req.body)
       const date = dateStr ? new Date(dateStr) : new Date()
-      const tasks = await taskRepository.findByPeriod('daily', date)
+      const { start, end } = dayBounds(date)
+      const tasks = await taskRepository.findByPeriod('daily', start, end, req.user!.id)
       const analysis = await aiService.analyzeSchedule(tasks, date)
       return res.json(analysis)
     } catch (error) {
@@ -104,7 +114,8 @@ export function createAIRouter(
   // POST /ai/suggest-order
   router.post('/suggest-order', async (req: Request, res: Response) => {
     try {
-      const tasks = await taskRepository.findByPeriod('daily', new Date())
+      const { start, end } = dayBounds(new Date())
+      const tasks = await taskRepository.findByPeriod('daily', start, end, req.user!.id)
       const ordered = await aiService.suggestTaskOrder(tasks)
       return res.json(ordered.map((t) => t.toPlainObject()))
     } catch (error) {
