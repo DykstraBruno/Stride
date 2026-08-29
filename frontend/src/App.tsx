@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import { Routes, Route, NavLink } from 'react-router-dom'
-import { Calendar, CalendarDays, LayoutGrid, Target, Zap, Sparkles, Sun, Moon } from 'lucide-react'
+import { Calendar, CalendarDays, LayoutGrid, Target, Zap, Sparkles, Sun, Moon, LogOut } from 'lucide-react'
 import { DailyView }   from './pages/DailyView'
 import { WeeklyView }  from './pages/WeeklyView'
 import { MonthlyView } from './pages/MonthlyView'
 import { ChallengesView } from './pages/ChallengesView'
+import { Login } from './pages/Login'
+import { AuthCallback } from './pages/AuthCallback'
 import { AIAssistant } from './components/AIAssistant'
+import { ProtectedRoute } from './components/ProtectedRoute'
 import { useTheme }    from './hooks/useTheme'
+import { useAuth }     from './hooks/useAuth'
 
 const navItems = [
   { to: '/',           label: 'Hoje',     icon: Calendar,     exact: true  },
@@ -16,8 +20,35 @@ const navItems = [
 ]
 
 export default function App() {
+  return (
+    <Routes>
+      {/* Públicas */}
+      <Route path="/login" element={<Login />} />
+      <Route path="/auth/callback" element={<AuthCallback />} />
+
+      {/* Privadas — exigem sessão */}
+      <Route
+        path="/*"
+        element={
+          <ProtectedRoute>
+            <Shell />
+          </ProtectedRoute>
+        }
+      />
+    </Routes>
+  )
+}
+
+/** Layout autenticado: sidebar + conteúdo. */
+function Shell() {
   const [showAI, setShowAI] = useState(false)
   const { isDark, toggle }  = useTheme()
+  const { user, signOut }   = useAuth()
+
+  const displayName = (user?.user_metadata?.full_name as string | undefined)
+    ?? user?.email
+    ?? 'Conta'
+  const avatarUrl = user?.user_metadata?.avatar_url as string | undefined
 
   return (
     <div className="flex h-full">
@@ -54,6 +85,14 @@ export default function App() {
         {/* Bottom actions */}
         <div className="p-3 space-y-1.5"
              style={{ borderTop: '1px solid var(--c-border)' }}>
+          {/* Usuário */}
+          <div className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg">
+            <Avatar url={avatarUrl} name={displayName} />
+            <span className="text-xs font-medium truncate flex-1" style={{ color: 'var(--c-text)' }}>
+              {displayName}
+            </span>
+          </div>
+
           <button onClick={() => setShowAI(true)}
             className="btn-primary w-full text-xs py-2">
             <Sparkles size={13} />
@@ -65,6 +104,11 @@ export default function App() {
               ? <Sun  size={14} className="text-amber-400" />
               : <Moon size={14} />}
             {isDark ? 'Modo claro' : 'Modo escuro'}
+          </button>
+          <button onClick={() => signOut()}
+            className="btn-ghost w-full justify-start text-xs">
+            <LogOut size={14} />
+            Sair
           </button>
         </div>
       </aside>
@@ -84,6 +128,9 @@ export default function App() {
           <div className="flex items-center gap-1">
             <button onClick={toggle} className="btn-icon">
               {isDark ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} />}
+            </button>
+            <button onClick={() => signOut()} className="btn-icon" title="Sair">
+              <LogOut size={16} />
             </button>
             <button onClick={() => setShowAI(true)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium
@@ -125,6 +172,18 @@ export default function App() {
       </div>
 
       {showAI && <AIAssistant onClose={() => setShowAI(false)} />}
+    </div>
+  )
+}
+
+function Avatar({ url, name }: { url?: string; name: string }) {
+  if (url) {
+    return <img src={url} alt={name} className="w-7 h-7 rounded-full object-cover flex-shrink-0" />
+  }
+  return (
+    <div className="w-7 h-7 rounded-full bg-primary-500/20 flex items-center justify-center flex-shrink-0
+                    text-[11px] font-semibold text-primary-500">
+      {name.charAt(0).toUpperCase()}
     </div>
   )
 }

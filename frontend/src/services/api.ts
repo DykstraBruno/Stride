@@ -1,12 +1,21 @@
 import { Task, CreateTaskPayload, UpdateTaskPayload, TaskPeriod } from '../types/task'
 import { Challenge, CreateChallengePayload, ChallengeStatus } from '../types/challenge'
+import { supabase } from '../lib/supabase'
 
 const BASE_URL = '/api'
 
+/** Header Authorization com o JWT da sessão Supabase atual (se houver). */
+async function authHeaders(): Promise<Record<string, string>> {
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const auth = await authHeaders()
   const res = await fetch(`${BASE_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...options,
+    headers: { 'Content-Type': 'application/json', ...auth, ...options?.headers },
   })
 
   if (!res.ok) {
@@ -87,6 +96,15 @@ export const challengesApi = {
     request<void>(`/challenges/${id}`, { method: 'DELETE' }),
 }
 
+// Account / LGPD API
+export const accountApi = {
+  /** Art. 18, VI — apaga todos os dados do titular no backend (Neon). */
+  deleteData: () =>
+    request<{ deleted: { tasks: number; challenges: number } }>('/account/data', {
+      method: 'DELETE',
+    }),
+}
+
 // AI API
 export interface AIAnalysis {
   suggestions: Array<{
@@ -114,9 +132,10 @@ export const aiApi = {
     onChunk: (chunk: string) => void,
     includeContext = true,
   ): Promise<string> => {
+    const auth = await authHeaders()
     const res = await fetch('/api/ai/chat/stream', {
       method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...auth },
       body:    JSON.stringify({ message, includeContext }),
     })
 
