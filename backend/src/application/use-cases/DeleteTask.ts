@@ -3,7 +3,7 @@ import { ITaskRepository } from '../../domain/repositories/ITaskRepository'
 export class DeleteTask {
   constructor(private readonly taskRepository: ITaskRepository) {}
 
-  async execute(taskId: string, userId: string): Promise<void> {
+  async execute(taskId: string, userId: string | null): Promise<void> {
     const task = await this.taskRepository.findById(taskId, userId)
     if (!task) throw new Error(`Task not found: ${taskId}`)
 

@@ -3,7 +3,8 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js'
 
 /** Usuário autenticado anexado em req.user pelo requireAuth. */
 export interface AuthUser {
-  id: string
+  /** null = modo local (sem Supabase): acessa só registros sem dono. */
+  id: string | null
   email: string | null
 }
 
@@ -27,15 +28,28 @@ function getClient(): SupabaseClient | null {
   return client
 }
 
+let warnedLocalMode = false
+
 /**
  * Exige um JWT válido do Supabase no header `Authorization: Bearer <token>`.
- * Fail-closed: se o provedor não estiver configurado, retorna 503 em vez de
- * liberar acesso anônimo.
+ *
+ * Sem SUPABASE_URL/SUPABASE_ANON_KEY:
+ * - fora de produção → modo local, sem login; acessa só registros sem dono
+ *   (userId null), nunca dados de contas Supabase;
+ * - com NODE_ENV=production → fail-closed, 503.
  */
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const supabase = getClient()
   if (!supabase) {
-    return res.status(503).json({ error: 'Autenticação indisponível: SUPABASE_URL/SUPABASE_ANON_KEY não configurados' })
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(503).json({ error: 'Autenticação indisponível: SUPABASE_URL/SUPABASE_ANON_KEY não configurados' })
+    }
+    if (!warnedLocalMode) {
+      warnedLocalMode = true
+      console.warn('[auth] Supabase não configurado: modo local sem login (apenas fora de produção).')
+    }
+    req.user = { id: null, email: null }
+    return next()
   }
 
   const header = req.headers.authorization

@@ -43,11 +43,11 @@ export default function App() {
 function Shell() {
   const [showAI, setShowAI] = useState(false)
   const { isDark, toggle }  = useTheme()
-  const { user, signOut }   = useAuth()
+  const { user, signOut, localMode } = useAuth()
 
   const displayName = (user?.user_metadata?.full_name as string | undefined)
     ?? user?.email
-    ?? 'Conta'
+    ?? (localMode ? 'Modo local' : 'Conta')
   const avatarUrl = user?.user_metadata?.avatar_url as string | undefined
 
   return (
@@ -105,11 +105,13 @@ function Shell() {
               : <Moon size={14} />}
             {isDark ? 'Modo claro' : 'Modo escuro'}
           </button>
-          <button onClick={() => signOut()}
-            className="btn-ghost w-full justify-start text-xs">
-            <LogOut size={14} />
-            Sair
-          </button>
+          {!localMode && (
+            <button onClick={() => signOut()}
+              className="btn-ghost w-full justify-start text-xs">
+              <LogOut size={14} />
+              Sair
+            </button>
+          )}
         </div>
       </aside>
 
@@ -129,9 +131,11 @@ function Shell() {
             <button onClick={toggle} className="btn-icon">
               {isDark ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} />}
             </button>
-            <button onClick={() => signOut()} className="btn-icon" title="Sair">
-              <LogOut size={16} />
-            </button>
+            {!localMode && (
+              <button onClick={() => signOut()} className="btn-icon" title="Sair">
+                <LogOut size={16} />
+              </button>
+            )}
             <button onClick={() => setShowAI(true)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium
                          bg-primary-500 hover:bg-primary-600 text-white transition-colors">

@@ -38,12 +38,12 @@ const PROVIDERS: ProviderButton[] = [
 ]
 
 export function Login() {
-  const { session, loading, signInWithProvider } = useAuth()
+  const { session, loading, localMode, signInWithProvider } = useAuth()
   const [pending, setPending] = useState<OAuthProvider | null>(null)
   const [error, setError] = useState('')
 
   // Já autenticado -> manda pra dashboard
-  if (!loading && session) return <Navigate to="/" replace />
+  if (localMode || (!loading && session)) return <Navigate to="/" replace />
 
   const handleSignIn = async (provider: OAuthProvider) => {
     setError('')

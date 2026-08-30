@@ -2,7 +2,7 @@ import { Challenge, ChallengeCategory } from '../../domain/entities/Challenge'
 import { IChallengeRepository } from '../../domain/repositories/IChallengeRepository'
 
 export interface CreateChallengeInput {
-  userId: string
+  userId: string | null
   title: string
   description?: string
   category?: ChallengeCategory

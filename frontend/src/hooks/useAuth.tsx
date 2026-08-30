@@ -8,6 +8,8 @@ interface AuthContextValue {
   user: User | null
   /** true até a sessão inicial ser resolvida (evita flash de tela de login). */
   loading: boolean
+  /** true quando o Supabase não está configurado: app roda sem login. */
+  localMode: boolean
   signInWithProvider: (provider: OAuthProvider) => Promise<void>
   signOut: () => Promise<void>
 }
@@ -19,9 +21,11 @@ const redirectTo = `${window.location.origin}/auth/callback`
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(supabase !== null)
 
   useEffect(() => {
+    if (!supabase) return
+
     // Sessão já existente (refresh da página / retorno do OAuth)
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session)
@@ -42,7 +46,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       user: session?.user ?? null,
       loading,
+      localMode: supabase === null,
       signInWithProvider: async (provider) => {
+        if (!supabase) throw new Error('Login indisponível: Supabase não configurado')
         const { error } = await supabase.auth.signInWithOAuth({
           provider,
           options: { redirectTo },
@@ -50,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw error
       },
       signOut: async () => {
+        if (!supabase) return
         const { error } = await supabase.auth.signOut()
         if (error) throw error
       },

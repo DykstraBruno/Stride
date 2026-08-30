@@ -5,7 +5,7 @@ import { ITaskRepository, FindTasksFilter } from '../../domain/repositories/ITas
 export class PrismaTaskRepository implements ITaskRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async findById(id: string, userId: string): Promise<Task | null> {
+  async findById(id: string, userId: string | null): Promise<Task | null> {
     const record = await this.prisma.task.findFirst({ where: { id, userId } })
     return record ? this.toDomain(record) : null
   }
@@ -32,7 +32,7 @@ export class PrismaTaskRepository implements ITaskRepository {
     return records.map(this.toDomain)
   }
 
-  async findByPeriod(period: TaskPeriod, start: Date, end: Date, userId: string): Promise<Task[]> {
+  async findByPeriod(period: TaskPeriod, start: Date, end: Date, userId: string | null): Promise<Task[]> {
     // A task belongs to a period based on when it STARTS (scheduledAt), not when
     // it ends (dueDate). This correctly handles overnight tasks like sleep.
     // start/end are UTC boundaries computed from the client's local timezone.
@@ -67,22 +67,22 @@ export class PrismaTaskRepository implements ITaskRepository {
     return this.toDomain(record)
   }
 
-  async delete(id: string, userId: string): Promise<void> {
+  async delete(id: string, userId: string | null): Promise<void> {
     await this.prisma.task.deleteMany({ where: { id, userId } })
   }
 
-  async deleteByParentId(parentId: string, userId: string): Promise<void> {
+  async deleteByParentId(parentId: string, userId: string | null): Promise<void> {
     await this.prisma.task.deleteMany({
       where: { recurringParentId: parentId, userId, status: 'pending' },
     })
   }
 
-  async deleteAllByUser(userId: string): Promise<number> {
+  async deleteAllByUser(userId: string | null): Promise<number> {
     const { count } = await this.prisma.task.deleteMany({ where: { userId } })
     return count
   }
 
-  async existsById(id: string, userId: string): Promise<boolean> {
+  async existsById(id: string, userId: string | null): Promise<boolean> {
     const count = await this.prisma.task.count({ where: { id, userId } })
     return count > 0
   }
@@ -90,7 +90,7 @@ export class PrismaTaskRepository implements ITaskRepository {
   private toDomain = (record: PrismaTask): Task => {
     return new Task({
       id: record.id,
-      userId: record.userId ?? undefined,
+      userId: record.userId,
       title: record.title,
       description: record.description ?? undefined,
       period: record.period as TaskPeriod,

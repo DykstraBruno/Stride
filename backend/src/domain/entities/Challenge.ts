@@ -13,7 +13,7 @@ export type ChallengeCategory =
 
 export interface ChallengeProps {
   id?: string
-  userId?: string
+  userId?: string | null
   title: string
   description?: string
   category?: ChallengeCategory
@@ -45,7 +45,7 @@ function dayDiff(a: string, b: string): number {
 
 export class Challenge {
   readonly id: string
-  userId: string | undefined
+  userId: string | null
   title: string
   description: string | undefined
   category: ChallengeCategory
@@ -61,7 +61,7 @@ export class Challenge {
     this.validateTargetDays(props.targetDays)
 
     this.id = props.id ?? uuidv4()
-    this.userId = props.userId
+    this.userId = props.userId ?? null
     this.title = props.title.trim()
     this.description = props.description
     this.category = props.category ?? 'personal'

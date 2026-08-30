@@ -11,7 +11,7 @@ const PRIORITY_ORDER: Record<TaskPriority, number> = {
 export class GetTasksByPeriod {
   constructor(private readonly taskRepository: ITaskRepository) {}
 
-  async execute(period: TaskPeriod, start: Date, end: Date, userId: string): Promise<Task[]> {
+  async execute(period: TaskPeriod, start: Date, end: Date, userId: string | null): Promise<Task[]> {
     const tasks = await this.taskRepository.findByPeriod(period, start, end, userId)
 
     return tasks.sort((a, b) => {

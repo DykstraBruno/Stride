@@ -5,7 +5,7 @@ import { IChallengeRepository, FindChallengesFilter } from '../../domain/reposit
 export class PrismaChallengeRepository implements IChallengeRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async findById(id: string, userId: string): Promise<Challenge | null> {
+  async findById(id: string, userId: string | null): Promise<Challenge | null> {
     const record = await this.prisma.challenge.findFirst({ where: { id, userId } })
     return record ? this.toDomain(record) : null
   }
@@ -35,16 +35,16 @@ export class PrismaChallengeRepository implements IChallengeRepository {
     return this.toDomain(record)
   }
 
-  async delete(id: string, userId: string): Promise<void> {
+  async delete(id: string, userId: string | null): Promise<void> {
     await this.prisma.challenge.deleteMany({ where: { id, userId } })
   }
 
-  async deleteAllByUser(userId: string): Promise<number> {
+  async deleteAllByUser(userId: string | null): Promise<number> {
     const { count } = await this.prisma.challenge.deleteMany({ where: { userId } })
     return count
   }
 
-  async existsById(id: string, userId: string): Promise<boolean> {
+  async existsById(id: string, userId: string | null): Promise<boolean> {
     const count = await this.prisma.challenge.count({ where: { id, userId } })
     return count > 0
   }
@@ -52,7 +52,7 @@ export class PrismaChallengeRepository implements IChallengeRepository {
   private toDomain = (record: PrismaChallenge): Challenge => {
     return new Challenge({
       id: record.id,
-      userId: record.userId ?? undefined,
+      userId: record.userId,
       title: record.title,
       description: record.description ?? undefined,
       category: record.category as ChallengeCategory,

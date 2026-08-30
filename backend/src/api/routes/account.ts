@@ -14,8 +14,12 @@ export function createAccountRouter(
 
   // DELETE /account/data — Art. 18, VI: elimina todos os dados do titular
   router.delete('/data', async (req: Request, res: Response) => {
+    const userId = req.user!.id
+    // Modo local: dono null abrange todos os registros sem dono — não apaga em massa.
+    if (userId === null) {
+      return res.status(403).json({ error: 'Exclusão de dados indisponível no modo local' })
+    }
     try {
-      const userId = req.user!.id
       const tasks = await taskRepository.deleteAllByUser(userId)
       const challenges = await challengeRepository.deleteAllByUser(userId)
       return res.json({ deleted: { tasks, challenges } })

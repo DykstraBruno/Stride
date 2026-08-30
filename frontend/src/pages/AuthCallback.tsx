@@ -8,13 +8,13 @@ import { useAuth } from '../hooks/useAuth'
  * aguardamos a sessão resolver e mandamos o usuário para a dashboard.
  */
 export function AuthCallback() {
-  const { session, loading } = useAuth()
+  const { session, loading, localMode } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (loading) return
-    if (session) {
+    if (session || localMode) {
       navigate('/', { replace: true })
     } else {
       // Sem sessão após o callback => algo falhou no fluxo

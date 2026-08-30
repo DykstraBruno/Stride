@@ -3,7 +3,7 @@ import { ITaskRepository } from '../../domain/repositories/ITaskRepository'
 import { GenerateRecurringInstances } from './GenerateRecurringInstances'
 
 export interface CreateTaskInput {
-  userId: string
+  userId: string | null
   title: string
   description?: string
   period: TaskPeriod

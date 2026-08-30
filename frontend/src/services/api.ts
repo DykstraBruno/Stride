@@ -6,6 +6,7 @@ const BASE_URL = '/api'
 
 /** Header Authorization com o JWT da sessão Supabase atual (se houver). */
 async function authHeaders(): Promise<Record<string, string>> {
+  if (!supabase) return {} // modo local: sem token
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
   return token ? { Authorization: `Bearer ${token}` } : {}

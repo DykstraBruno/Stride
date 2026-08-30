@@ -4,7 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 
 /** Bloqueia rotas privadas: redireciona para /login se não houver sessão. */
 export function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { session, loading } = useAuth()
+  const { session, loading, localMode } = useAuth()
   const location = useLocation()
 
   if (loading) {
@@ -15,7 +15,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
     )
   }
 
-  if (!session) {
+  if (!session && !localMode) {
     return <Navigate to="/login" replace state={{ from: location }} />
   }
 
