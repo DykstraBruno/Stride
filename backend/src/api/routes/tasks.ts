@@ -49,7 +49,7 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
   })
 
   // GET /tasks/:id
-  router.get('/:id', async (req: Request, res: Response) => {
+  router.get('/:id', async (req: Request<{ id: string }>, res: Response) => {
     try {
       const task = await taskRepository.findById(req.params.id, req.user!.id)
       if (!task) return res.status(404).json({ error: 'Task not found' })
@@ -78,7 +78,7 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
   })
 
   // PATCH /tasks/:id
-  router.patch('/:id', async (req: Request, res: Response) => {
+  router.patch('/:id', async (req: Request<{ id: string }>, res: Response) => {
     try {
       const input = updateTaskSchema.parse(req.body)
       const updateTask = new UpdateTask(taskRepository)
@@ -99,7 +99,7 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
   })
 
   // POST /tasks/:id/complete
-  router.post('/:id/complete', async (req: Request, res: Response) => {
+  router.post('/:id/complete', async (req: Request<{ id: string }>, res: Response) => {
     try {
       const completeTask = new CompleteTask(taskRepository)
       const task = await completeTask.execute(req.params.id, req.user!.id)
@@ -116,7 +116,7 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
   })
 
   // POST /tasks/:id/start
-  router.post('/:id/start', async (req: Request, res: Response) => {
+  router.post('/:id/start', async (req: Request<{ id: string }>, res: Response) => {
     try {
       const task = await taskRepository.findById(req.params.id, req.user!.id)
       if (!task) return res.status(404).json({ error: 'Task not found' })
@@ -132,7 +132,7 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
   })
 
   // POST /tasks/:id/skip
-  router.post('/:id/skip', async (req: Request, res: Response) => {
+  router.post('/:id/skip', async (req: Request<{ id: string }>, res: Response) => {
     try {
       const task = await taskRepository.findById(req.params.id, req.user!.id)
       if (!task) return res.status(404).json({ error: 'Task not found' })
@@ -148,7 +148,7 @@ export function createTasksRouter(taskRepository: ITaskRepository): Router {
   })
 
   // DELETE /tasks/:id
-  router.delete('/:id', async (req: Request, res: Response) => {
+  router.delete('/:id', async (req: Request<{ id: string }>, res: Response) => {
     try {
       const deleteTask = new DeleteTask(taskRepository)
       await deleteTask.execute(req.params.id, req.user!.id)

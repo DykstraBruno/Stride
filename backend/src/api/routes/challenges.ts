@@ -32,7 +32,7 @@ export function createChallengesRouter(challengeRepository: IChallengeRepository
   })
 
   // GET /challenges/:id
-  router.get('/:id', async (req: Request, res: Response) => {
+  router.get('/:id', async (req: Request<{ id: string }>, res: Response) => {
     try {
       const challenge = await challengeRepository.findById(req.params.id, req.user!.id)
       if (!challenge) return res.status(404).json({ error: 'Challenge not found' })
@@ -61,7 +61,7 @@ export function createChallengesRouter(challengeRepository: IChallengeRepository
   })
 
   // POST /challenges/:id/checkpoint
-  router.post('/:id/checkpoint', async (req: Request, res: Response) => {
+  router.post('/:id/checkpoint', async (req: Request<{ id: string }>, res: Response) => {
     try {
       const { date } = checkpointSchema.parse(req.body ?? {})
       const addCheckpoint = new AddCheckpoint(challengeRepository)
@@ -82,7 +82,7 @@ export function createChallengesRouter(challengeRepository: IChallengeRepository
   })
 
   // DELETE /challenges/:id/checkpoint - undo a checkpoint (defaults to today)
-  router.delete('/:id/checkpoint', async (req: Request, res: Response) => {
+  router.delete('/:id/checkpoint', async (req: Request<{ id: string }>, res: Response) => {
     try {
       const { date } = checkpointSchema.parse(req.body ?? {})
       const removeCheckpoint = new RemoveCheckpoint(challengeRepository)
@@ -103,7 +103,7 @@ export function createChallengesRouter(challengeRepository: IChallengeRepository
   })
 
   // POST /challenges/:id/abandon
-  router.post('/:id/abandon', async (req: Request, res: Response) => {
+  router.post('/:id/abandon', async (req: Request<{ id: string }>, res: Response) => {
     try {
       const challenge = await challengeRepository.findById(req.params.id, req.user!.id)
       if (!challenge) return res.status(404).json({ error: 'Challenge not found' })
@@ -119,7 +119,7 @@ export function createChallengesRouter(challengeRepository: IChallengeRepository
   })
 
   // DELETE /challenges/:id
-  router.delete('/:id', async (req: Request, res: Response) => {
+  router.delete('/:id', async (req: Request<{ id: string }>, res: Response) => {
     try {
       const deleteChallenge = new DeleteChallenge(challengeRepository)
       await deleteChallenge.execute(req.params.id, req.user!.id)
