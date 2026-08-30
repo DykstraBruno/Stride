@@ -12,6 +12,16 @@ export default defineConfig({
       },
     },
   },
+  // `vite preview` serve o build de produção; mesmo proxy do dev para a API
+  preview: {
+    port: 4173,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+      },
+    },
+  },
   test: {
     globals: true,
     environment: 'jsdom',
