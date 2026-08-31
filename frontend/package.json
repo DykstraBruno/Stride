@@ -12,7 +12,8 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.108.2",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@supabase/auth-js": "^2.108.2",
     "@tanstack/react-query": "^5.59.19",
     "date-fns": "^4.1.0",
     "lucide-react": "^0.453.0",
@@ -23,12 +24,13 @@
   "devDependencies": {
     "@testing-library/jest-dom": "^6.5.0",
     "@testing-library/react": "^16.0.1",
-    "@testing-library/user-event": "^14.5.2",
+    "@types/html-minifier-terser": "^7.0.2",
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.2",
     "@vitest/coverage-v8": "^2.1.2",
     "autoprefixer": "^10.4.20",
+    "html-minifier-terser": "^7.2.0",
     "jsdom": "^25.0.1",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.14",
