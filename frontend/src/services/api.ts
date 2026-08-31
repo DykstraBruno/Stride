@@ -1,13 +1,14 @@
 import { Task, CreateTaskPayload, UpdateTaskPayload, TaskPeriod } from '../types/task'
 import { Challenge, CreateChallengePayload, ChallengeStatus } from '../types/challenge'
-import { supabase } from '../lib/supabase'
+import { getAuth } from '../lib/supabase'
 
 const BASE_URL = '/api'
 
 /** Header Authorization com o JWT da sessão Supabase atual (se houver). */
 async function authHeaders(): Promise<Record<string, string>> {
-  if (!supabase) return {} // modo local: sem token
-  const { data } = await supabase.auth.getSession()
+  const auth = await getAuth()
+  if (!auth) return {} // modo local: sem token
+  const { data } = await auth.getSession()
   const token = data.session?.access_token
   return token ? { Authorization: `Bearer ${token}` } : {}
 }

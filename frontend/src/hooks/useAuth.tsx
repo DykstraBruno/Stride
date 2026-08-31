@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from 'react'
-import type { Session, User } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabase'
+import type { Session, User } from '@supabase/auth-js'
+import { getAuth, isLocalMode } from '../lib/supabase'
 import { OAuthProvider } from '../types/auth'
 
 interface AuthContextValue {
@@ -21,24 +21,36 @@ const redirectTo = `${window.location.origin}/auth/callback`
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
-  const [loading, setLoading] = useState(supabase !== null)
+  const [loading, setLoading] = useState(!isLocalMode)
 
   useEffect(() => {
-    if (!supabase) return
+    if (isLocalMode) return
+    let cancelled = false
+    let unsubscribe: (() => void) | undefined
 
-    // Sessão já existente (refresh da página / retorno do OAuth)
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      setLoading(false)
+    // O cliente de auth é carregado sob demanda (chunk separado)
+    getAuth().then((auth) => {
+      if (!auth || cancelled) return
+
+      // Sessão já existente (refresh da página / retorno do OAuth)
+      auth.getSession().then(({ data }) => {
+        if (cancelled) return
+        setSession(data.session)
+        setLoading(false)
+      })
+
+      // Mantém o estado em sincronia (login, logout, refresh de token)
+      const { data: sub } = auth.onAuthStateChange((_event, newSession) => {
+        setSession(newSession)
+        setLoading(false)
+      })
+      unsubscribe = () => sub.subscription.unsubscribe()
     })
 
-    // Mantém o estado em sincronia (login, logout, refresh de token)
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession)
-      setLoading(false)
-    })
-
-    return () => sub.subscription.unsubscribe()
+    return () => {
+      cancelled = true
+      unsubscribe?.()
+    }
   }, [])
 
   const value = useMemo<AuthContextValue>(
@@ -46,18 +58,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       user: session?.user ?? null,
       loading,
-      localMode: supabase === null,
+      localMode: isLocalMode,
       signInWithProvider: async (provider) => {
-        if (!supabase) throw new Error('Login indisponível: Supabase não configurado')
-        const { error } = await supabase.auth.signInWithOAuth({
+        const auth = await getAuth()
+        if (!auth) throw new Error('Login indisponível: Supabase não configurado')
+        const { error } = await auth.signInWithOAuth({
           provider,
           options: { redirectTo },
         })
         if (error) throw error
       },
       signOut: async () => {
-        if (!supabase) return
-        const { error } = await supabase.auth.signOut()
+        const auth = await getAuth()
+        if (!auth) return
+        const { error } = await auth.signOut()
         if (error) throw error
       },
     }),
