@@ -1,16 +1,27 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Routes, Route, NavLink } from 'react-router-dom'
 import { Calendar, CalendarDays, LayoutGrid, Target, Zap, Sparkles, Sun, Moon, LogOut } from 'lucide-react'
 import { DailyView }   from './pages/DailyView'
-import { WeeklyView }  from './pages/WeeklyView'
-import { MonthlyView } from './pages/MonthlyView'
-import { ChallengesView } from './pages/ChallengesView'
-import { Login } from './pages/Login'
-import { AuthCallback } from './pages/AuthCallback'
-import { AIAssistant } from './components/AIAssistant'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { useTheme }    from './hooks/useTheme'
 import { useAuth }     from './hooks/useAuth'
+
+// Code splitting: só a tela inicial (Hoje) vai no bundle principal; as demais
+// telas, o login e o assistente de IA viram chunks carregados sob demanda.
+const WeeklyView     = lazy(() => import('./pages/WeeklyView').then((m) => ({ default: m.WeeklyView })))
+const MonthlyView    = lazy(() => import('./pages/MonthlyView').then((m) => ({ default: m.MonthlyView })))
+const ChallengesView = lazy(() => import('./pages/ChallengesView').then((m) => ({ default: m.ChallengesView })))
+const Login          = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })))
+const AuthCallback   = lazy(() => import('./pages/AuthCallback').then((m) => ({ default: m.AuthCallback })))
+const AIAssistant    = lazy(() => import('./components/AIAssistant').then((m) => ({ default: m.AIAssistant })))
+
+function PageFallback() {
+  return (
+    <div className="flex h-full items-center justify-center py-16" role="status" aria-label="Carregando">
+      <div className="w-8 h-8 rounded-full border-2 border-primary-500 border-t-transparent animate-spin" />
+    </div>
+  )
+}
 
 const navItems = [
   { to: '/',           label: 'Hoje',     icon: Calendar,     exact: true  },
@@ -21,21 +32,23 @@ const navItems = [
 
 export default function App() {
   return (
-    <Routes>
-      {/* Públicas */}
-      <Route path="/login" element={<Login />} />
-      <Route path="/auth/callback" element={<AuthCallback />} />
+    <Suspense fallback={<PageFallback />}>
+      <Routes>
+        {/* Públicas */}
+        <Route path="/login" element={<Login />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
 
-      {/* Privadas — exigem sessão */}
-      <Route
-        path="/*"
-        element={
-          <ProtectedRoute>
-            <Shell />
-          </ProtectedRoute>
-        }
-      />
-    </Routes>
+        {/* Privadas — exigem sessão */}
+        <Route
+          path="/*"
+          element={
+            <ProtectedRoute>
+              <Shell />
+            </ProtectedRoute>
+          }
+        />
+      </Routes>
+    </Suspense>
   )
 }
 
@@ -147,12 +160,14 @@ function Shell() {
 
         {/* Content */}
         <main className="flex-1 overflow-y-auto py-6 pr-6 pl-[120px]">
-          <Routes>
-            <Route path="/"           element={<DailyView  />} />
-            <Route path="/weekly"     element={<WeeklyView />} />
-            <Route path="/monthly"    element={<MonthlyView />} />
-            <Route path="/challenges" element={<ChallengesView />} />
-          </Routes>
+          <Suspense fallback={<PageFallback />}>
+            <Routes>
+              <Route path="/"           element={<DailyView  />} />
+              <Route path="/weekly"     element={<WeeklyView />} />
+              <Route path="/monthly"    element={<MonthlyView />} />
+              <Route path="/challenges" element={<ChallengesView />} />
+            </Routes>
+          </Suspense>
         </main>
 
         {/* Mobile bottom nav */}
@@ -175,7 +190,11 @@ function Shell() {
         </nav>
       </div>
 
-      {showAI && <AIAssistant onClose={() => setShowAI(false)} />}
+      {showAI && (
+        <Suspense fallback={null}>
+          <AIAssistant onClose={() => setShowAI(false)} />
+        </Suspense>
+      )}
     </div>
   )
 }
