@@ -4,7 +4,7 @@ import { CreateChallengePayload, ChallengeStatus } from '../types/challenge'
 import { format } from 'date-fns'
 
 /** Local day key "YYYY-MM-DD" for the user's timezone. */
-export function todayKey(): string {
+function todayKey(): string {
   return format(new Date(), 'yyyy-MM-dd')
 }
 

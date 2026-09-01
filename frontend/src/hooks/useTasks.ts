@@ -31,14 +31,6 @@ export function useTasks(period?: TaskPeriod, date?: Date) {
   })
 }
 
-export function useTask(id: string) {
-  return useQuery({
-    queryKey: ['task', id],
-    queryFn: () => tasksApi.getById(id),
-    enabled: Boolean(id),
-  })
-}
-
 export function useCreateTask() {
   const qc = useQueryClient()
   return useMutation({

@@ -19,7 +19,7 @@ const MILESTONES: Record<number, Motivation> = {
 }
 
 /** Pick the highest milestone reached at this exact streak count, if any. */
-export function milestoneFor(streak: number): Motivation | null {
+function milestoneFor(streak: number): Motivation | null {
   return MILESTONES[streak] ?? null
 }
 

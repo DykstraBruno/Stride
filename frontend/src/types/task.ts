@@ -59,20 +59,7 @@ export const PRIORITY_LABEL: Record<TaskPriority, string> = {
   urgent: 'Urgente',
 }
 
-export const PRIORITY_COLOR: Record<TaskPriority, string> = {
-  low: 'bg-gray-100 text-gray-600',
-  medium: 'bg-blue-100 text-blue-700',
-  high: 'bg-orange-100 text-orange-700',
-  urgent: 'bg-red-100 text-red-700',
-}
 
-export const STATUS_LABEL: Record<TaskStatus, string> = {
-  pending: 'Pendente',
-  in_progress: 'Em andamento',
-  completed: 'Concluída',
-  overdue: 'Atrasada',
-  skipped: 'Ignorada',
-}
 
 export const CATEGORY_LABEL: Record<TaskCategory, string> = {
   work: 'Trabalho',
@@ -96,8 +83,3 @@ export const CATEGORY_EMOJI: Record<TaskCategory, string> = {
   other: '📌',
 }
 
-export const PERIOD_LABEL: Record<TaskPeriod, string> = {
-  daily: 'Diária',
-  weekly: 'Semanal',
-  monthly: 'Mensal',
-}

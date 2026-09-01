@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Check, Play, SkipForward, Trash2, Clock, Edit2, AlertCircle, Timer } from 'lucide-react'
-import { Task, CATEGORY_EMOJI, TaskPriority } from '../types/task'
+import { Task, CATEGORY_EMOJI, PRIORITY_LABEL, TaskPriority } from '../types/task'
 import { useCompleteTask, useStartTask, useSkipTask, useDeleteTask } from '../hooks/useTasks'
 import { formatDistanceToNow, parseISO, format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -12,12 +12,6 @@ const PRIORITY_STYLES: Record<TaskPriority, string> = {
   low:    'priority-low',
 }
 
-const PRIORITY_LABEL: Record<TaskPriority, string> = {
-  urgent: 'Urgente',
-  high:   'Alta',
-  medium: 'Média',
-  low:    'Baixa',
-}
 
 const STATUS_BORDER: Record<string, string> = {
   completed:   '#10b981',
