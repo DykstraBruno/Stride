@@ -1,0 +1,133 @@
+{
+  "label": "depois",
+  "runs": 3,
+  "date": "2026-12-24T00:25:31.484Z",
+  "scenarios": {
+    "producao": {
+      "title": "Produção (Supabase configurado) — /login",
+      "path": "/login",
+      "median": {
+        "medianRun": "producao-1.report.html",
+        "performance": 98,
+        "accessibility": 91,
+        "best-practices": 96,
+        "seo": 100,
+        "first-contentful-paint": 1741.2075,
+        "largest-contentful-paint": 2072.4489999999996,
+        "total-blocking-time": 4,
+        "cumulative-layout-shift": 0,
+        "speed-index": 1741.2075,
+        "interactive": 2072.4489999999996,
+        "total-byte-weight": 174483
+      },
+      "runs": [
+        {
+          "file": "producao-1.report.html",
+          "performance": 98,
+          "accessibility": 91,
+          "best-practices": 96,
+          "seo": 100,
+          "first-contentful-paint": 1786.15625,
+          "largest-contentful-paint": 2124.1875,
+          "total-blocking-time": 2.5,
+          "cumulative-layout-shift": 0,
+          "speed-index": 1786.15625,
+          "interactive": 2124.1875,
+          "total-byte-weight": 174483
+        },
+        {
+          "file": "producao-2.report.html",
+          "performance": 98,
+          "accessibility": 91,
+          "best-practices": 96,
+          "seo": 100,
+          "first-contentful-paint": 1741.2075,
+          "largest-contentful-paint": 2072.4489999999996,
+          "total-blocking-time": 4,
+          "cumulative-layout-shift": 0,
+          "speed-index": 1741.2075,
+          "interactive": 2072.4489999999996,
+          "total-byte-weight": 174483
+        },
+        {
+          "file": "producao-3.report.html",
+          "performance": 98,
+          "accessibility": 91,
+          "best-practices": 96,
+          "seo": 100,
+          "first-contentful-paint": 1734.7531250000002,
+          "largest-contentful-paint": 2065.30375,
+          "total-blocking-time": 5,
+          "cumulative-layout-shift": 0,
+          "speed-index": 1734.7531250000002,
+          "interactive": 2065.30375,
+          "total-byte-weight": 174483
+        }
+      ],
+      "image": "producao.webp"
+    },
+    "local": {
+      "title": "Modo local (sem Supabase) — dashboard /",
+      "path": "/",
+      "median": {
+        "medianRun": "local-1.report.html",
+        "performance": 99,
+        "accessibility": 94,
+        "best-practices": 100,
+        "seo": 100,
+        "first-contentful-paint": 1577.1529,
+        "largest-contentful-paint": 1877.1529,
+        "total-blocking-time": 61.5,
+        "cumulative-layout-shift": 0.000065,
+        "speed-index": 1577.1529,
+        "interactive": 1998.7884000000001,
+        "total-byte-weight": 148823
+      },
+      "runs": [
+        {
+          "file": "local-1.report.html",
+          "performance": 99,
+          "accessibility": 94,
+          "best-practices": 100,
+          "seo": 100,
+          "first-contentful-paint": 1577.7884,
+          "largest-contentful-paint": 1877.7884,
+          "total-blocking-time": 71,
+          "cumulative-layout-shift": 0.000065,
+          "speed-index": 1577.7884,
+          "interactive": 1998.7884000000001,
+          "total-byte-weight": 148823
+        },
+        {
+          "file": "local-2.report.html",
+          "performance": 99,
+          "accessibility": 94,
+          "best-practices": 100,
+          "seo": 100,
+          "first-contentful-paint": 1577.1529,
+          "largest-contentful-paint": 1877.1529,
+          "total-blocking-time": 61.5,
+          "cumulative-layout-shift": 0.000065,
+          "speed-index": 1577.1529,
+          "interactive": 2069.5029000000004,
+          "total-byte-weight": 148823
+        },
+        {
+          "file": "local-3.report.html",
+          "performance": 99,
+          "accessibility": 94,
+          "best-practices": 100,
+          "seo": 100,
+          "first-contentful-paint": 1517.0602,
+          "largest-contentful-paint": 1817.0602,
+          "total-blocking-time": 36,
+          "cumulative-layout-shift": 0.000065,
+          "speed-index": 1517.0602,
+          "interactive": 1903.0602,
+          "total-byte-weight": 148823
+        }
+      ],
+      "image": "local.webp"
+    }
+  }
+}
