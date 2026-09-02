@@ -45,7 +45,7 @@ export function DailyView() {
 
         <div className="flex items-center gap-0.5 rounded-lg p-1"
              style={{ backgroundColor: 'var(--c-hover)', border: '1px solid var(--c-border)' }}>
-          <button onClick={() => setSelectedDate((d) => subDays(d, 1))} className="btn-icon w-7 h-7">
+          <button onClick={() => setSelectedDate((d) => subDays(d, 1))} className="btn-icon w-7 h-7" aria-label="Dia anterior">
             <ChevronLeft size={15} />
           </button>
           <button onClick={() => setSelectedDate(new Date())}
@@ -56,7 +56,7 @@ export function DailyView() {
             }}>
             Hoje
           </button>
-          <button onClick={() => setSelectedDate((d) => addDays(d, 1))} className="btn-icon w-7 h-7">
+          <button onClick={() => setSelectedDate((d) => addDays(d, 1))} className="btn-icon w-7 h-7" aria-label="Próximo dia">
             <ChevronRight size={15} />
           </button>
         </div>
@@ -120,7 +120,7 @@ export function DailyView() {
       )}
 
       {/* ── FAB ── */}
-      <button onClick={() => { setEditingTask(undefined); setShowForm(true) }}
+      <button onClick={() => { setEditingTask(undefined); setShowForm(true) }} aria-label="Nova tarefa"
         className="fixed bottom-6 right-6 w-14 h-14 rounded-xl
                    bg-primary-500 hover:bg-primary-600 active:scale-95
                    text-white shadow-lg shadow-primary-500/25

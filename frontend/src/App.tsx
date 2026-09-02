@@ -141,11 +141,11 @@ function Shell() {
             <span className="font-bold text-sm" style={{ color: 'var(--c-text)' }}>Stride</span>
           </div>
           <div className="flex items-center gap-1">
-            <button onClick={toggle} className="btn-icon">
+            <button onClick={toggle} className="btn-icon" aria-label={isDark ? "Ativar modo claro" : "Ativar modo escuro"}>
               {isDark ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} />}
             </button>
             {!localMode && (
-              <button onClick={() => signOut()} className="btn-icon" title="Sair">
+              <button onClick={() => signOut()} className="btn-icon" title="Sair" aria-label="Sair">
                 <LogOut size={16} />
               </button>
             )}
@@ -201,7 +201,12 @@ function Shell() {
 
 function Avatar({ url, name }: { url?: string; name: string }) {
   if (url) {
-    return <img src={url} alt={name} className="w-7 h-7 rounded-full object-cover flex-shrink-0" />
+    // Dimensões explícitas (sem layout shift), lazy loading e decodificação assíncrona
+    return (
+      <img src={url} alt={name} width={28} height={28} loading="lazy" decoding="async"
+           referrerPolicy="no-referrer"
+           className="w-7 h-7 rounded-full object-cover flex-shrink-0" />
+    )
   }
   return (
     <div className="w-7 h-7 rounded-full bg-primary-500/20 flex items-center justify-center flex-shrink-0
