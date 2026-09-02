@@ -26,6 +26,117 @@ Gerenciador de agenda pessoal com visualizações diária, semanal e mensal, sup
 
 ---
 
+## Performance — análise e otimização
+
+O frontend passou por uma rodada de diagnóstico e otimização com o **Lighthouse 12.8.2** (perfil mobile padrão: CPU 4× mais lenta e rede 4G simulada). Os relatórios completos estão em [docs/performance/](docs/performance/).
+
+### Metodologia
+
+- **Build de produção** servido com `vite preview`, com o backend rodando para as chamadas à API.
+- **Dois cenários**:
+  - **Produção**: Supabase configurado, página `/login`, que é a primeira tela de um visitante.
+  - **Modo local**: sem Supabase, dashboard `/`.
+- **3 execuções por cenário**; a tabela usa a mediana. Guardei o relatório da execução mediana em HTML, JSON, PDF e print.
+- Tudo é reproduzível com um comando (backend rodando em `:3001`):
+
+  ```bash
+  node scripts/perf/lighthouse.mjs antes    # ou: depois
+  ```
+
+### Gargalos encontrados (relatório inicial)
+
+| # | Gargalo | Evidência no Lighthouse |
+|---|---------|-------------------------|
+| 1 | Fonte Inter carregada por `@import` do Google Fonts no CSS. A cadeia HTML → CSS → CSS do Google → `.woff2` de outro domínio bloqueava a renderização | *Render blocking requests*: economia estimada de **1,18 a 1,54 s** |
+| 2 | Bundle JS único de **541 KB** (151 KB gzip) com o `@supabase/supabase-js` completo, embora o frontend só use a autenticação | *Reduce unused JavaScript*: **102 KiB** sem uso no `/login` e 44 KiB no dashboard |
+| 3 | Todas as telas (semana, mês, desafios, login, assistente de IA) no bundle inicial | *Main-thread work* de 2,4 s no dashboard |
+| 4 | `/stride-icon.svg` e `/robots.txt` não existiam, então o servidor devolvia o `index.html` no lugar (requisição desperdiçada) | *robots.txt is not valid* (14 erros) |
+| 5 | HTML sem minificação e sem `meta description` | SEO 82 |
+| 6 | Botões só com ícone, sem nome acessível | *Buttons do not have an accessible name* |
+
+### Melhorias aplicadas
+
+| Técnica | O que foi feito | Onde |
+|---------|-----------------|------|
+| **Fonte self-hosted + preload** | `@import` do Google Fonts trocado por `@font-face` local (Inter variável, só o subset *latin*, que cobre o português, 48 KB). O build injeta `<link rel="preload">` da fonte no HTML | [index.css](frontend/src/index.css), [vite.config.ts](frontend/vite.config.ts) |
+| **Biblioteca mais enxuta** | `@supabase/supabase-js` (cliente completo) trocado por `@supabase/auth-js` (só autenticação), com a mesma URL, headers e `storageKey`, para manter as sessões existentes | [lib/supabase.ts](frontend/src/lib/supabase.ts) |
+| **Carregamento sob demanda** | Cliente de auth carregado por `import()` dinâmico, fora do caminho crítico | [lib/supabase.ts](frontend/src/lib/supabase.ts), [useAuth.tsx](frontend/src/hooks/useAuth.tsx) |
+| **Code splitting** | `React.lazy` + `Suspense` para Semana, Mês, Desafios, Login, Callback e Assistente de IA. Só a tela "Hoje" fica no bundle inicial. `manualChunks` separa React e React Query (cache melhor entre deploys) | [App.tsx](frontend/src/App.tsx), [vite.config.ts](frontend/vite.config.ts) |
+| **Minificação** | JS e CSS já eram minificados pelo Vite (esbuild). Um plugin novo minifica o `index.html` com `html-minifier-terser` | [vite.config.ts](frontend/vite.config.ts) |
+| **Código morto** | Removidos, após análise com [knip](https://knip.dev): constantes sem uso (`PRIORITY_COLOR`, `STATUS_LABEL`, `PERIOD_LABEL`), o hook `useTask`, o tipo `Profile`, um `PRIORITY_LABEL` duplicado e a dependência `@testing-library/user-event`. Exports usados só no próprio arquivo viraram privados | `frontend/src/types`, `hooks`, `lib` |
+| **Imagens** | O app não tem imagens raster próprias. A única `<img>` (avatar do usuário) ganhou `loading="lazy"`, `decoding="async"` e `width`/`height` explícitos. O favicon virou um SVG de 253 bytes, e os prints deste relatório estão em **WebP** | [App.tsx](frontend/src/App.tsx), [public/](frontend/public/) |
+| **SEO / acessibilidade** | `meta description`, `theme-color`, `robots.txt` e `aria-label` nos botões só com ícone | [index.html](frontend/index.html), [DailyView.tsx](frontend/src/pages/DailyView.tsx) |
+
+### Comparativo antes × depois
+
+Mediana de 3 execuções, Lighthouse mobile.
+
+**Produção: `/login`**
+
+| Métrica | Antes | Depois | Variação |
+|---------|------:|-------:|---------:|
+| Performance | 90 | **98** | +8 |
+| First Contentful Paint | 2,82 s | **1,74 s** | −38% |
+| Largest Contentful Paint | 2,82 s | **2,07 s** | −27% |
+| Speed Index | 2,82 s | **1,74 s** | −38% |
+| Total Blocking Time | 80 ms | **0 ms** | −80 ms |
+| Time to Interactive | 3,04 s | **2,07 s** | −32% |
+| Peso total transferido | 205 KiB | **170 KiB** | −17% |
+| SEO | 82 | **100** | +18 |
+
+**Modo local: dashboard `/`**
+
+| Métrica | Antes | Depois | Variação |
+|---------|------:|-------:|---------:|
+| Performance | 91 | **99** | +8 |
+| First Contentful Paint | 2,85 s | **1,58 s** | −45% |
+| Largest Contentful Paint | 2,85 s | **1,88 s** | −34% |
+| Speed Index | 2,85 s | **1,58 s** | −45% |
+| Total Blocking Time | 0 ms | 60 ms | +60 ms ¹ |
+| Time to Interactive | 2,85 s | **2,00 s** | −30% |
+| Peso total transferido | 153 KiB | **145 KiB** | −5% |
+| Acessibilidade | 86 | **94** | +8 |
+| SEO | 82 | **100** | +18 |
+
+¹ Como o conteúdo agora aparece ~1,3 s antes, a execução do JS passa a cair dentro da janela que o TBT mede (entre FCP e TTI). 60 ms continua bem abaixo do limite "bom" de 200 ms.
+
+**Bundle JavaScript de produção**
+
+| | Antes | Depois |
+|---|---:|---:|
+| JS no caminho crítico | 541,6 KB (151,1 KB gzip), 1 arquivo | **287,9 KB (89,1 KB gzip)**, 3 arquivos |
+| Autenticação | dentro do bundle | chunk assíncrono de 100 KB (23,6 KB gzip) |
+| Telas secundárias + IA | dentro do bundle | 6 chunks sob demanda (0,4 a 17 KB cada) |
+
+<table>
+  <tr><th>Antes: /login</th><th>Depois: /login</th></tr>
+  <tr>
+    <td><img src="docs/performance/antes/producao.webp" alt="Lighthouse antes, cenário produção" width="400" loading="lazy"></td>
+    <td><img src="docs/performance/depois/producao.webp" alt="Lighthouse depois, cenário produção" width="400" loading="lazy"></td>
+  </tr>
+  <tr><th>Antes: dashboard</th><th>Depois: dashboard</th></tr>
+  <tr>
+    <td><img src="docs/performance/antes/local.webp" alt="Lighthouse antes, modo local" width="400" loading="lazy"></td>
+    <td><img src="docs/performance/depois/local.webp" alt="Lighthouse depois, modo local" width="400" loading="lazy"></td>
+  </tr>
+</table>
+
+Relatórios completos: antes ([produção, PDF](docs/performance/antes/producao.pdf) · [local, PDF](docs/performance/antes/local.pdf)) e depois ([produção, PDF](docs/performance/depois/producao.pdf) · [local, PDF](docs/performance/depois/local.pdf)). Os HTML interativos e os JSON ficam nas mesmas pastas.
+
+### O que trouxe mais impacto
+
+1. **Fonte self-hosted com preload (maior ganho).** O Lighthouse estimava de 1,2 a 1,5 s de economia ao eliminar o bloqueio do Google Fonts, e o FCP caiu de ~2,8 s para ~1,6 a 1,7 s. Depois da mudança, o único CSS bloqueante é o próprio bundle de 7 KB gzip.
+2. **auth-js + carregamento sob demanda + code splitting.** O JS do caminho crítico caiu 41% em gzip (151 → 89 KB), o aviso de *unused JavaScript* sumiu e o TBT no `/login` foi de 80 ms para 0.
+3. **HTML, favicon, robots.txt e meta tags.** Impacto pequeno na nota de performance, mas eliminaram requisições desperdiçadas e levaram o SEO de 82 a 100.
+
+### Limitações e próximos passos
+
+- **Ambiente da medição**: as medições foram feitas em localhost, numa máquina que o próprio Lighthouse sinalizou como mais lenta que o esperado. Os valores absolutos variam entre máquinas; a comparação vale porque antes e depois usam o mesmo ambiente e o mesmo script.
+- **Contraste e tamanho de fonte**: as cores `--c-muted` (contraste 3,4:1) e os textos de 11 px seguem abaixo do recomendado. Corrigir exige revisar a paleta do design.
+- **react-dom (51 KB gzip)**: é o maior item restante. Trocar por Preact (`preact/compat`) reduziria mais, mas muda o motor de renderização e exigiria testes de regressão.
+
+---
+
 ## Funcionalidades
 
 - **Visualizações** — Diária, Semanal e Mensal com navegação entre períodos
