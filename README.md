@@ -8,6 +8,8 @@ Gerenciador de agenda pessoal com visualizações diária, semanal e mensal, sup
 ![Tests](https://img.shields.io/badge/testes-52%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage%20(domain%2Fuse--cases)-97%25-brightgreen)
 
+> **Desafio de performance:** o diagnóstico com Lighthouse, as otimizações e o comparativo antes × depois estão na seção [Performance — análise e otimização](#performance--análise-e-otimização).
+
 ---
 
 ## Screenshots
@@ -43,13 +45,22 @@ O frontend passou por uma rodada de diagnóstico e otimização com o **Lighthou
   node scripts/perf/lighthouse.mjs antes    # ou: depois
   ```
 
+### Como os gargalos foram identificados
+
+1. **Relatório inicial do Lighthouse.** Rodei o script no código original e li, no relatório HTML, as seções *Insights* e *Diagnostics*. Cada uma lista o recurso responsável e a economia estimada.
+2. **Cadeia de requisições.** O audit *Render blocking requests* mostrou que o primeiro desenho da página esperava dois CSS. Um deles vinha de outro domínio: `fonts.googleapis.com` (962 ms no `/login`, 947 ms no dashboard). Esse CSS ainda dispara o download do `.woff2` em `fonts.gstatic.com`, ou seja, HTML → CSS → CSS externo → fonte, tudo antes do FCP.
+3. **JavaScript sem uso.** O audit *Reduce unused JavaScript* apontou o único bundle (`index-*.js`, 151 KB gzip) com **102 KiB nunca executados** no `/login`. Na saída do `vite build`, esse bundle tinha 541 KB. Ao conferir os imports, vi que vinha quase todo do `@supabase/supabase-js` completo (banco, storage, realtime, functions), embora o frontend só use a autenticação.
+4. **Trabalho na thread principal.** O audit *Minimize main-thread work* marcou 2,9 s no dashboard (estilo/layout 0,96 s, avaliação de script 0,56 s). Todas as telas e o assistente de IA eram avaliados na abertura, mesmo sem serem visitados.
+5. **Requisições e SEO.** Na aba de rede, `/stride-icon.svg` e `/robots.txt` voltavam como `index.html` (fallback da SPA). O Lighthouse leu esse HTML como um `robots.txt` com 14 erros, e o SEO ficou em 82 também pela falta de `meta description`.
+6. **Código morto.** Rodei o [knip](https://knip.dev) no frontend para listar exports, arquivos e dependências sem uso, e conferi cada item manualmente antes de remover.
+
 ### Gargalos encontrados (relatório inicial)
 
 | # | Gargalo | Evidência no Lighthouse |
 |---|---------|-------------------------|
 | 1 | Fonte Inter carregada por `@import` do Google Fonts no CSS. A cadeia HTML → CSS → CSS do Google → `.woff2` de outro domínio bloqueava a renderização | *Render blocking requests*: economia estimada de **1,18 a 1,54 s** |
 | 2 | Bundle JS único de **541 KB** (151 KB gzip) com o `@supabase/supabase-js` completo, embora o frontend só use a autenticação | *Reduce unused JavaScript*: **102 KiB** sem uso no `/login` e 44 KiB no dashboard |
-| 3 | Todas as telas (semana, mês, desafios, login, assistente de IA) no bundle inicial | *Main-thread work* de 2,4 s no dashboard |
+| 3 | Todas as telas (semana, mês, desafios, login, assistente de IA) no bundle inicial | *Main-thread work* de 2,9 s no dashboard |
 | 4 | `/stride-icon.svg` e `/robots.txt` não existiam, então o servidor devolvia o `index.html` no lugar (requisição desperdiçada) | *robots.txt is not valid* (14 erros) |
 | 5 | HTML sem minificação e sem `meta description` | SEO 82 |
 | 6 | Botões só com ícone, sem nome acessível | *Buttons do not have an accessible name* |
@@ -66,6 +77,33 @@ O frontend passou por uma rodada de diagnóstico e otimização com o **Lighthou
 | **Código morto** | Removidos, após análise com [knip](https://knip.dev): constantes sem uso (`PRIORITY_COLOR`, `STATUS_LABEL`, `PERIOD_LABEL`), o hook `useTask`, o tipo `Profile`, um `PRIORITY_LABEL` duplicado e a dependência `@testing-library/user-event`. Exports usados só no próprio arquivo viraram privados | `frontend/src/types`, `hooks`, `lib` |
 | **Imagens** | O app não tem imagens raster próprias. A única `<img>` (avatar do usuário) ganhou `loading="lazy"`, `decoding="async"` e `width`/`height` explícitos. O favicon virou um SVG de 253 bytes, e os prints deste relatório estão em **WebP** | [App.tsx](frontend/src/App.tsx), [public/](frontend/public/) |
 | **SEO / acessibilidade** | `meta description`, `theme-color`, `robots.txt` e `aria-label` nos botões só com ícone | [index.html](frontend/index.html), [DailyView.tsx](frontend/src/pages/DailyView.tsx) |
+
+### Do gargalo à solução: como cada melhoria foi feita e verificada
+
+**1. Fonte bloqueando a renderização**
+- *Problema:* `@import url('https://fonts.googleapis.com/...')` no topo do `index.css`, pedindo 6 pesos da Inter.
+- *Como resolvi:* instalei `@fontsource-variable/inter` e declarei um `@font-face` local com a versão variável (um arquivo cobre os pesos 100–900), só no subset *latin*, com `font-display: swap`. Um plugin no `vite.config.ts` injeta `<link rel="preload" as="font">` no HTML do build, para o navegador baixar a fonte em paralelo com o CSS em vez de descobri-la depois.
+- *Como verifiquei:* no relatório final, *Render blocking requests* lista só o CSS do próprio app (171 ms), e nenhuma requisição sai para domínios do Google. O FCP caiu de 2,82 s para 1,74 s no `/login` e de 2,85 s para 1,58 s no dashboard.
+
+**2. JavaScript não usado no bundle inicial**
+- *Problema:* `@supabase/supabase-js` importado de forma estática em `lib/supabase.ts`, levando o cliente completo para todas as páginas.
+- *Como resolvi:* troquei pelo `@supabase/auth-js` (só o módulo de autenticação), com a mesma URL, headers e `storageKey`, para não derrubar sessões existentes. O cliente passou a ser criado por `import()` dinâmico dentro de `getAuth()`, então vira um chunk separado baixado depois da primeira pintura.
+- *Como verifiquei:* o audit *Reduce unused JavaScript* passou a não apontar nada nos dois cenários, e o JS do caminho crítico caiu de 151,1 KB para 89,1 KB gzip.
+
+**3. Todas as telas carregadas na abertura**
+- *Problema:* `App.tsx` importava estaticamente Semana, Mês, Desafios, Login, Callback e o Assistente de IA.
+- *Como resolvi:* `React.lazy` + `Suspense` nessas telas, com um spinner acessível como fallback. A tela "Hoje", rota inicial, continua estática para não atrasar o LCP. `manualChunks` separa React e React Query em arquivos próprios, que mudam pouco entre deploys e ficam em cache.
+- *Como verifiquei:* o *Minimize main-thread work* caiu de 1,9 s para 0,7 s no `/login` e de 2,9 s para 0,6 s no dashboard. O `vite build` gera 6 chunks sob demanda.
+
+**4. Requisições desperdiçadas e SEO**
+- *Como resolvi:* criei `public/stride-icon.svg` (253 bytes) e `public/robots.txt`, adicionei `meta description` e `theme-color`, e minifiquei o `index.html` com `html-minifier-terser`.
+- *Como verifiquei:* o erro de `robots.txt` sumiu e o SEO foi de 82 para 100 nos dois cenários.
+
+**5. Código morto, imagem e acessibilidade**
+- Removi os itens apontados pelo knip, depois de conferir cada um com busca no código e rodar `tsc` e os testes. A `<img>` do avatar ganhou `loading="lazy"`, `decoding="async"` e dimensões fixas (evita *layout shift*). Os botões só com ícone ganharam `aria-label`.
+- *Como verifiquei:* o build e os testes continuaram passando, o CLS ficou em 0 e a acessibilidade do dashboard subiu de 86 para 94.
+
+Cada etapa virou um commit separado (`git log --oneline`), e os relatórios "antes" e "depois" foram gerados com o mesmo script, na mesma máquina.
 
 ### Comparativo antes × depois
 
